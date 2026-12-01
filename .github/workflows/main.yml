@@ -1,0 +1,40 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: self-hosted
+    steps:
+      - name: copiar codigo
+        uses: actions/checkout@v4
+      - name: ejecutando test
+        run: |
+          docker run --rm -u $(id -u):$(id -g) -e GRADLE_USER_HOME=/tmp/.gradle \
+            -v "$PWD/simple-crud-api":/app -w /app eclipse-temurin:11-jdk \
+            sh -c "chmod +x gradlew && ./gradlew test --no-daemon"
+        # alternativa si el test pide base de datos:
+        # run: echo "fase de test"
+
+  build:
+    runs-on: self-hosted
+    needs: test
+    steps:
+      - name: copiar codigo
+        uses: actions/checkout@v4
+      - name: construyendo imagenes
+        run: docker compose build --no-cache
+
+  deploy:
+    runs-on: self-hosted
+    needs: build
+    steps:
+      - name: copiar codigo
+        uses: actions/checkout@v4
+      - name: construyendo contenedores
+        run: |
+          docker compose down -v --rmi all || true
+          docker compose up -d --build
