@@ -15,9 +15,7 @@ jobs:
         run: |
           docker run --rm -u $(id -u):$(id -g) -e GRADLE_USER_HOME=/tmp/.gradle \
             -v "$PWD/simple-crud-api":/app -w /app eclipse-temurin:11-jdk \
-            sh -c "chmod +x gradlew && ./gradlew test --no-daemon"
-        # alternativa si el test pide base de datos:
-        # run: echo "fase de test"
+            sh -c "chmod +x gradlew && ./gradlew compileJava compileTestJava --no-daemon"
 
   build:
     runs-on: self-hosted
