@@ -1,0 +1,54 @@
+name: crud1
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: crud1-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cruddb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - crud-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cruddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./simple-crud-api
+    container_name: crud1-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cruddb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8080:8080"
+    networks:
+      - crud-net
+
+  frontend:
+    build: ./simple-crud-frontend
+    container_name: crud1-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8081:80"
+    networks:
+      - crud-net
+
+networks:
+  crud-net:
+
+volumes:
+  db_data:
